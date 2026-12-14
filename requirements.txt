@@ -1,0 +1,6 @@
+fastapi==0.168.0
+uvicorn==0.56.0
+httpx==0.29.0
+packaging==26.4
+cyclonedx-python-lib==11.14.0
+packageurl-python==0.17.6
