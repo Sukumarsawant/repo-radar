@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Repo Radar logo">
+<defs><radialGradient id="g" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#12343b"/><stop offset="1" stop-color="#0b1220"/></radialGradient>
+<linearGradient id="s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2dd4bf" stop-opacity="0"/><stop offset="1" stop-color="#2dd4bf" stop-opacity=".75"/></linearGradient></defs>
+<rect width="256" height="256" rx="48" fill="#0b1220"/>
+<circle cx="128" cy="128" r="96" fill="url(#g)" stroke="#2dd4bf" stroke-width="4"/>
+<circle cx="128" cy="128" r="64" fill="none" stroke="#2dd4bf" stroke-opacity=".5" stroke-width="3"/>
+<circle cx="128" cy="128" r="32" fill="none" stroke="#2dd4bf" stroke-opacity=".5" stroke-width="3"/>
+<path d="M128 128 L128 32 A96 96 0 0 1 211 80 Z" fill="url(#s)"/>
+<path d="M128 128 L211 80" stroke="#5eead4" stroke-width="4" stroke-linecap="round"/>
+<path d="M128 32v192M32 128h192" stroke="#2dd4bf" stroke-opacity=".25" stroke-width="2"/>
+<circle cx="170" cy="88" r="9" fill="#f43f5e"/><circle cx="170" cy="88" r="17" fill="none" stroke="#f43f5e" stroke-opacity=".5" stroke-width="3"/>
+<circle cx="94" cy="156" r="6" fill="#fbbf24"/><circle cx="150" cy="176" r="5" fill="#5eead4"/>
+<circle cx="128" cy="128" r="6" fill="#e6fffb"/>
+</svg>

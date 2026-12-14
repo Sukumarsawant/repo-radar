@@ -1,4 +1,10 @@
-# Repo Radar
+<p align="center"><img src="docs/logo.svg" width="128" alt="Repo Radar logo"></p>
+
+<h1 align="center">Repo Radar</h1>
+
+<p align="center"><em>Supply-chain risk for GitHub repos, scored and explained.</em></p>
+
+<p align="center"><a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a></p>
 
 Give it a public GitHub repository. Repo Radar works out what the project depends on, checks
 every dependency against the OSV vulnerability database and for signs of abandonment, scores
