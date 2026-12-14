@@ -1,0 +1,2 @@
+{"id": "MAL-2026-0001", "summary": "Malicious code in evil-pkg",
+ "affected": [{"package": {"ecosystem": "npm", "name": "evil-pkg"}, "versions": ["1.0.0"]}]}

@@ -1,0 +1,4 @@
+{"id": "GHSA-dup-django", "aliases": ["CVE-2022-28346", "PYSEC-test-django"], "summary": "duplicate of the PYSEC record",
+ "affected": [{"package": {"ecosystem": "PyPI", "name": "django"},
+   "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "3.2"}, {"fixed": "3.2.13"}]}]}],
+ "database_specific": {"severity": "HIGH"}}

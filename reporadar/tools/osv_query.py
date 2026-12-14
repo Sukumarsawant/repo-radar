@@ -19,6 +19,7 @@ BATCH = 500
 def _match(ecosystem: str, name: str, version: str, rec: dict) -> Optional[dict]:
     target = norm_name(ecosystem, name)
     hit = None
+    informational = None
     fixes = []
     for aff in rec.get("affected") or []:
         pkg = aff.get("package") or {}
@@ -27,6 +28,7 @@ def _match(ecosystem: str, name: str, version: str, rec: dict) -> Optional[dict]
         if osv_affected(ecosystem, version, aff):
             hit = aff
             fixes += osv_fixed_versions(ecosystem, aff)
+            informational = informational or (aff.get("database_specific") or {}).get("informational")
     if hit is None:
         return None
     score, label = severity_of(rec)
@@ -38,6 +40,7 @@ def _match(ecosystem: str, name: str, version: str, rec: dict) -> Optional[dict]
         "severity_label": label,
         "fixed": smallest_fix_above(ecosystem, version, fixes),
         "malicious": rec["id"].startswith("MAL-"),
+        "informational": informational,  # RustSec notices such as "unmaintained" are not vulnerabilities
     }
 
 

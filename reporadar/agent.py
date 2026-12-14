@@ -18,7 +18,7 @@ from typing import Optional
 
 from .config import Settings
 from .diff import diff_scans
-from .http import Http
+from .http import Http, HttpError
 from .manifests.parsers import is_lockfile, parse_manifest
 from .models import Dependency, PackageRisk, RepoMeta, Vuln
 from .osv_mirror import Mirror
@@ -31,6 +31,7 @@ from .tools.fetch_manifest import fetch_manifest
 from .tools.github_meta import github_meta
 from .tools.osv_query import osv_query
 from .tools.registry import resolve_package
+from .tools.registry_release import own_package, registry_release
 from .tools.scorecard import scorecard
 from .trace import check_report
 
@@ -148,24 +149,55 @@ class Agent:
             ev_osv, osv = ctx.call("osv_query", fn, queries=queries)
             for d, found in zip(queryable, osv["results"]):
                 vulns_by_dep[id(d)] = [Vuln(evidence=ev_osv, **v) for v in found]
+        notices_by_dep: dict[int, list[Vuln]] = {}
+        for key, vs in list(vulns_by_dep.items()):
+            notices_by_dep[key] = [v for v in vs if v.informational in ("unmaintained", "notice")]
+            vulns_by_dep[key] = [v for v in vs if v.informational not in ("unmaintained", "notice")]
 
         # 5. maintenance signals
         repo_meta, repo_ev = None, None
-        if not Path(target).is_dir():
+        gh_down = {"flag": False}  # stop calling GitHub once it is clearly unreachable (not rate limited)
+
+        def gh_failed(e: Exception) -> None:
+            if isinstance(e, HttpError) and e.status in (0, 401, 403) and "rate limit" not in (e.body or "").lower():
+                gh_down["flag"] = True
+
+        if not Path(target).is_dir() and maintenance:
             try:
                 repo_ev, repo_meta = ctx.call("github_meta", partial(github_meta, self.http), slug=repo)
             except Exception as e:
                 errors.append(f"github_meta {repo}: {e}")
+                gh_failed(e)
+        if repo_meta is not None:
+            repo_meta = {**repo_meta, "source": "github"}
+        elif maintenance and fetched.get("via") in ("api", "raw"):
+            own = own_package(files)
+            if own:
+                try:
+                    ev, rel = ctx.call("registry_release", partial(registry_release, self.http),
+                                       ecosystem=own[0], name=own[1])
+                    if (rel.get("source_repo") or "").lower() == repo.lower():
+                        repo_ev = ev
+                        repo_meta = {"source": "registry", "package": own[1], "archived": None,
+                                     "deprecated": rel["deprecated"], "days_since_release": rel["days_since_release"],
+                                     "days_since_commit": None, "latest": rel["latest"]}
+                    else:
+                        errors.append(f"registry_release: {own[1]} points to {rel.get('source_repo')}, not {repo}; ignored")
+                except Exception as e:
+                    errors.append(f"registry_release {own[1]}: {e}")
         metas: dict[str, tuple[str, dict]] = {}
         cards: dict[str, tuple[str, dict]] = {}
         slugs = sorted({h[1]["source_repo"] for h in resolved.values() if h[1].get("source_repo")}) if maintenance else []
 
         def do_meta(slug):
             out = [slug, None, None]
+            if gh_down["flag"]:
+                return out
             try:
                 out[1] = ctx.call("github_meta", partial(github_meta, self.http), slug=slug)
             except Exception as e:
                 errors.append(f"github_meta {slug}: {e}")
+                gh_failed(e)
             if self.s.scorecard_enabled:
                 try:
                     out[2] = ctx.call("scorecard", partial(scorecard, self.http), slug=slug)
@@ -173,6 +205,8 @@ class Agent:
                     errors.append(f"scorecard {slug}: {e}")
             return out
 
+        if gh_down["flag"] and slugs:
+            errors.append(f"github_meta skipped for {len(slugs)} source repositories: GitHub API unreachable")
         with ThreadPoolExecutor(WORKERS) as pool:
             for slug, m, c in pool.map(do_meta, slugs):
                 if m:
@@ -196,11 +230,13 @@ class Agent:
             if slug and slug in cards and cards[slug][1].get("available"):
                 sc_ev, sc = cards[slug][0], cards[slug][1]["score"]
             vulns = vulns_by_dep.get(id(dep), [])
-            score, comp, unknown = score_package(dep, vulns, meta, sc, meta_checked=maintenance and bool(slug))
+            notices = notices_by_dep.get(id(dep), [])
+            score, comp, unknown = score_package(dep, vulns, meta, sc, meta_checked=maintenance and bool(slug),
+                                                 notices=notices)
             if maintenance and not slug:
                 unknown.append("source_repo")
             packages.append(PackageRisk(dep, vulns, slug, meta, sc, info.get("latest"), score, comp,
-                                        sorted(set(unknown)), sc_ev))
+                                        sorted(set(unknown)), sc_ev, notices))
         repo_score = score_repo(packages, repo_meta)
 
         # 7. SBOM, report, trace
@@ -212,6 +248,9 @@ class Agent:
             "manifests": sorted(p for p in files if not is_lockfile(p)),
             "lockfiles": sorted(p for p in files if is_lockfile(p)),
             "repo_meta": repo_meta, "repo_score": repo_score,
+            "fetched_via": fetched.get("via"), "fetch_notes": fetched.get("notes"),
+            "signals": {"repo_maintenance": repo_meta is not None,
+                        "repo_maintenance_source": (repo_meta or {}).get("source"), "github_reachable": not gh_down["flag"]},
             "packages": [p.to_dict() for p in sorted(packages, key=lambda p: (-p.score, p.dep.name))],
             "sbom": sbom, "report": reports, "trace": trace,
             "weights": {"package": WEIGHTS, "repo": REPO_WEIGHTS},

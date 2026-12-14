@@ -21,18 +21,21 @@ WEIGHTS = {
     "scorecard": 1.5,            # x (10 - OpenSSF Scorecard score)
     "unpinned": 4.0,             # version range in the manifest, no lockfile
     "unresolved": 6.0,           # version could not be determined at all
+    "unmaintained_notice": 15.0, # an advisory database marks the package unmaintained (RustSec "informational")
     "dev_multiplier": 0.5,       # dev / test-only dependencies count half (not malicious ones:
                                  # install scripts run on developer machines too)
 }
 
-REPO_WEIGHTS = {"max_package": 0.6, "mean_top5": 0.4, "repo_archived": 25.0, "repo_stale_2y": 15.0}
+REPO_WEIGHTS = {"max_package": 0.6, "mean_top5": 0.4, "repo_archived": 25.0, "repo_stale_2y": 15.0,
+                "repo_deprecated": 25.0}
 
 VULNERABLE_MIN_SEVERITY = 0.1  # any matching advisory counts for the "vulnerable" verdict
 ABANDONED_DAYS = 730
 
 
 def score_package(dep: Dependency, vulns: list[Vuln], meta: Optional[RepoMeta],
-                  scorecard: Optional[float], meta_checked: bool) -> tuple[float, dict, list[str]]:
+                  scorecard: Optional[float], meta_checked: bool,
+                  notices: Optional[list] = None) -> tuple[float, dict, list[str]]:
     w = WEIGHTS
     comp: dict[str, float] = {}
     unknown: list[str] = []
@@ -41,6 +44,8 @@ def score_package(dep: Dependency, vulns: list[Vuln], meta: Optional[RepoMeta],
         comp["vulns"] = w["vuln_max_severity"] * top / 10 + min(w["vuln_extra_cap"], w["vuln_extra_count"] * (len(vulns) - 1))
     if any(v.malicious for v in vulns):
         comp["malicious"] = w["malicious"]
+    if notices:
+        comp["unmaintained_notice"] = w["unmaintained_notice"]
     if meta is not None:
         if meta.archived:
             comp["archived"] = w["archived"]
@@ -78,11 +83,17 @@ def score_repo(packages: list[PackageRisk], repo_meta: Optional[dict]) -> dict:
         if repo_meta.get("archived"):
             extra["repo_archived"] = REPO_WEIGHTS["repo_archived"]
         d = repo_meta.get("days_since_commit")
+        if d is None:
+            d = repo_meta.get("days_since_release")  # registry fallback when GitHub is unreachable
         if d is not None and d > ABANDONED_DAYS:
             extra["repo_stale"] = REPO_WEIGHTS["repo_stale_2y"]
+        if repo_meta.get("deprecated"):
+            extra["repo_deprecated"] = REPO_WEIGHTS["repo_deprecated"]
     score = min(100.0, base + sum(extra.values()))
     vulnerable = any(v.severity >= VULNERABLE_MIN_SEVERITY for p in packages for v in p.vulns)
-    abandoned = bool(repo_meta) and (bool(repo_meta.get("archived")) or
+    # Release age alone cannot tell a finished, stable library from an abandoned one, so without
+    # commit data (GitHub unreachable) only an explicit registry deprecation makes the verdict 'abandoned'.
+    abandoned = bool(repo_meta) and (bool(repo_meta.get("archived")) or bool(repo_meta.get("deprecated")) or
                                       (repo_meta.get("days_since_commit") or 0) > ABANDONED_DAYS)
     return {"score": round(score, 1), "components": {"packages": round(base, 2), **extra},
             "vulnerable": vulnerable, "abandoned": abandoned,

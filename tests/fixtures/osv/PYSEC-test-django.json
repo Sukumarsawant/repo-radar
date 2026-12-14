@@ -1,0 +1,5 @@
+{"id": "PYSEC-test-django", "aliases": ["CVE-2022-28346", "GHSA-dup-django"], "summary": "SQL injection in QuerySet.annotate",
+ "affected": [{"package": {"ecosystem": "PyPI", "name": "Django"},
+   "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "3.2"}, {"fixed": "3.2.13"}, {"introduced": "4.0"}, {"fixed": "4.0.4"}]}],
+   "versions": ["3.2.0"]}],
+ "database_specific": {"severity": "CRITICAL"}}

@@ -1,7 +1,10 @@
 """fetch_manifest: list a repository's manifests and lockfiles and return their text.
 
 Reads public GitHub repositories through the REST API (no clone), or a local
-directory (used by tests and offline demos).
+directory (used by tests and offline demos). When the REST API cannot be reached
+(no network route, or the unauthenticated rate limit is spent), it falls back to
+raw.githubusercontent.com and reads root-level manifests only; the result says so
+in `via` and `notes`, and repository metadata is then unknown rather than guessed.
 """
 from __future__ import annotations
 
@@ -36,9 +39,33 @@ def _wanted(path: str) -> bool:
     return is_manifest(path) or is_lockfile(path)
 
 
+ROOT_FILES = ["requirements.txt", "requirements-dev.txt", "package.json", "package-lock.json", "yarn.lock",
+              "go.mod", "Cargo.toml", "Cargo.lock", "pom.xml"]
+
+
+def fetch_raw(http: Http, owner: str, repo: str, ref: Optional[str] = None) -> dict:
+    """Fallback without the REST API: probe the root-level manifest names on raw.githubusercontent.com."""
+    ref = ref or "HEAD"
+    files = {}
+    for name in ROOT_FILES:
+        resp = http.request("GET", f"https://raw.githubusercontent.com/{owner}/{repo}/{quote(ref, safe='')}/{name}")
+        if resp.status_code == 200:
+            files[name] = resp.text
+    if not any(is_manifest(f) for f in files):
+        raise ValueError(f"no supported manifest found at the root of {owner}/{repo}")
+    return {"repo": f"{owner}/{repo}", "ref": ref, "archived": None, "pushed_at": None, "default_branch": None,
+            "files": files, "truncated_tree": False, "via": "raw",
+            "notes": "GitHub REST API unreachable; read root-level manifests from raw.githubusercontent.com"}
+
+
 def fetch_github(http: Http, repo_url: str, ref: Optional[str] = None, max_manifests: int = 12) -> dict:
     owner, repo = parse_repo_url(repo_url)
-    info = http.get_json(f"https://api.github.com/repos/{owner}/{repo}")
+    try:
+        info = http.get_json(f"https://api.github.com/repos/{owner}/{repo}")
+    except HttpError as e:
+        if e.status in (0, 401, 403, 404, 429):
+            return fetch_raw(http, owner, repo, ref)
+        raise
     ref = ref or info["default_branch"]
     tree = http.get_json(f"https://api.github.com/repos/{owner}/{repo}/git/trees/{quote(ref, safe='')}?recursive=1")
     paths = sorted((t["path"] for t in tree.get("tree", []) if t.get("type") == "blob" and _wanted(t["path"])),
@@ -65,6 +92,7 @@ def fetch_github(http: Http, repo_url: str, ref: Optional[str] = None, max_manif
         "default_branch": info.get("default_branch"),
         "files": files,
         "truncated_tree": bool(tree.get("truncated")),
+        "via": "api",
     }
 
 
@@ -80,7 +108,7 @@ def fetch_local(path: str, max_manifests: int = 12) -> dict:
     locks = [r for r in rels if is_lockfile(r) and str(PurePosixPath(r).parent) in dirs]
     files = {r: (root / r).read_text("utf-8", "replace") for r in manifests + locks}
     return {"repo": f"local/{root.name}", "ref": None, "archived": False, "pushed_at": None,
-            "default_branch": None, "files": files, "truncated_tree": False}
+            "default_branch": None, "files": files, "truncated_tree": False, "via": "local"}
 
 
 def fetch_manifest(http: Http, target: str, ref: Optional[str] = None, max_manifests: int = 12) -> dict:

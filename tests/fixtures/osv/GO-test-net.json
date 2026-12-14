@@ -1,0 +1,3 @@
+{"id": "GO-test-net", "aliases": [], "summary": "HTTP/2 rapid reset",
+ "affected": [{"package": {"ecosystem": "Go", "name": "golang.org/x/net"},
+   "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"last_affected": "0.16.0"}]}]}]}

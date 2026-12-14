@@ -20,10 +20,14 @@ T = {
         "repo_archived": "The repository {repo} itself is archived on GitHub.",
         "repo_stale": "The repository {repo} has had no commit for {days} days.",
         "vuln": "{name} {version} has {n} known vulnerabilities; the worst is {vid} ({label}). {fix}",
+        "vuln_one": "{name} {version} has 1 known vulnerability, {vid} ({label}). {fix}",
         "vuln_fix": "Upgrade to {fixed}.",
         "vuln_nofix": "No fixed version is published yet.",
         "malicious": "{name} {version} is listed as a malicious package ({vid}). Remove it now.",
         "archived": "{name} comes from {slug}, which is archived, so it will get no more fixes.",
+        "notice": "{name} {version} is marked unmaintained by advisory {vid}.",
+        "repo_deprecated": "{package}, the package this repository publishes, is marked deprecated on its registry.",
+        "repo_release": "{package}, the package this repository publishes, has had no release for {days} days.",
         "stale": "{name} comes from {slug}, which has had no commit for {days} days.",
         "scorecard": "{name}'s source repository scores {score}/10 on OpenSSF Scorecard.",
         "unresolved": "The installed version of {name} could not be worked out from {manifest}.",
@@ -43,10 +47,14 @@ T = {
         "repo_archived": "{repo} हे रिपॉझिटरी GitHub वर संग्रहित (archived) आहे.",
         "repo_stale": "{repo} या रिपॉझिटरीमध्ये {days} दिवसांपासून एकही कमिट झालेला नाही.",
         "vuln": "{name} {version} मध्ये {n} ज्ञात सुरक्षा त्रुटी आहेत; सर्वात गंभीर {vid} ({label}) आहे. {fix}",
+        "vuln_one": "{name} {version} मध्ये 1 ज्ञात सुरक्षा त्रुटी आहे: {vid} ({label}). {fix}",
         "vuln_fix": "{fixed} आवृत्तीवर अपग्रेड करा.",
         "vuln_nofix": "अद्याप दुरुस्त केलेली आवृत्ती प्रकाशित झालेली नाही.",
         "malicious": "{name} {version} हे दुर्भावनापूर्ण पॅकेज म्हणून नोंदलेले आहे ({vid}). ते लगेच काढून टाका.",
         "archived": "{name} हे {slug} मधून येते, जे संग्रहित आहे; त्यामुळे त्याला पुढे दुरुस्त्या मिळणार नाहीत.",
+        "notice": "{name} {version} ला {vid} या सूचनेनुसार देखभाल नसलेले (unmaintained) म्हणून चिन्हांकित केले आहे.",
+        "repo_deprecated": "हे रिपॉझिटरी प्रकाशित करत असलेले {package} पॅकेज त्याच्या registry वर कालबाह्य (deprecated) म्हणून चिन्हांकित आहे.",
+        "repo_release": "हे रिपॉझिटरी प्रकाशित करत असलेल्या {package} पॅकेजची {days} दिवसांपासून एकही नवीन आवृत्ती आलेली नाही.",
         "stale": "{name} हे {slug} मधून येते, जिथे {days} दिवसांपासून एकही कमिट झालेला नाही.",
         "scorecard": "{name} च्या मूळ रिपॉझिटरीचा OpenSSF Scorecard {score}/10 आहे.",
         "unresolved": "{manifest} मधून {name} ची इन्स्टॉल होणारी आवृत्ती ठरवता आली नाही.",
@@ -91,18 +99,23 @@ def package_line(p: PackageRisk, lang: str) -> Optional[dict]:
     if mal:
         v = mal[0]
         return _claim(t["malicious"].format(name=d.name, version=d.version, vid=v.id), "fact",
-                      ev_dep + [v.evidence], {"package": d.name, "version": d.version, "vuln_id": v.id})
+                      ev_dep + [v.evidence], {"package": d.name, "ecosystem": d.ecosystem, "version": d.version, "vuln_id": v.id})
     if p.vulns:
         worst = max(p.vulns, key=lambda v: (v.severity, v.id))
         fixes = [v.fixed for v in p.vulns if v.fixed]
         target = _max_fix(d.ecosystem, fixes)
         label = SEV_MR.get(worst.severity_label, worst.severity_label) if lang == "mr" else worst.severity_label
         fix = t["vuln_fix"].format(fixed=target) if target else t["vuln_nofix"]
-        facts = {"package": d.name, "version": d.version, "vuln_id": worst.id, "count": len(p.vulns)}
+        facts = {"package": d.name, "ecosystem": d.ecosystem, "version": d.version, "vuln_id": worst.id, "count": len(p.vulns)}
         if target:
             facts["fixed"] = target
-        return _claim(t["vuln"].format(name=d.name, version=d.version, n=len(p.vulns), vid=worst.id,
+        tmpl = t["vuln_one"] if len(p.vulns) == 1 else t["vuln"]
+        return _claim(tmpl.format(name=d.name, version=d.version, n=len(p.vulns), vid=worst.id,
                                        label=label, fix=fix), "fact", ev_dep + [worst.evidence], facts)
+    if p.notices:
+        v = p.notices[0]
+        return _claim(t["notice"].format(name=d.name, version=d.version, vid=v.id), "fact", ev_dep + [v.evidence],
+                      {"package": d.name, "ecosystem": d.ecosystem, "version": d.version, "notice_id": v.id})
     if p.meta is not None and p.meta.archived:
         return _claim(t["archived"].format(name=d.name, slug=p.meta.full_name), "fact", [p.meta.evidence],
                       {"package": d.name, "repo": p.meta.full_name, "archived": True})
@@ -146,6 +159,14 @@ def build_report(repo: str, repo_meta: Optional[dict], repo_ev: Optional[str], p
     elif repo_meta and (repo_meta.get("days_since_commit") or 0) > 730:
         summary.append(_claim(t["repo_stale"].format(repo=repo, days=repo_meta["days_since_commit"]), "fact", [repo_ev],
                               {"repo": repo, "days_since_commit": repo_meta["days_since_commit"]}))
+    if repo_meta and repo_meta.get("source") == "registry":
+        pkg = repo_meta.get("package")
+        if repo_meta.get("deprecated"):
+            summary.append(_claim(t["repo_deprecated"].format(package=pkg), "fact", [repo_ev],
+                                  {"package": pkg, "deprecated": True}))
+        elif (repo_meta.get("days_since_release") or 0) > 730:
+            summary.append(_claim(t["repo_release"].format(package=pkg, days=repo_meta["days_since_release"]), "fact",
+                                  [repo_ev], {"package": pkg, "days_since_release": repo_meta["days_since_release"]}))
     risks = []
     for p in ranked:
         if p.score <= 0:

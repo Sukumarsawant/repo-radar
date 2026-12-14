@@ -49,6 +49,7 @@ class Vuln:
     fixed: Optional[str]     # smallest fixed version above the current one
     malicious: bool = False
     evidence: str = ""       # tool-call id of the osv_query that returned it
+    informational: Optional[str] = None  # e.g. "unmaintained": a notice, not a vulnerability
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -81,11 +82,13 @@ class PackageRisk:
     components: dict[str, float]
     unknown: list[str]
     scorecard_evidence: str = ""
+    notices: list = field(default_factory=list)  # informational advisories (unmaintained, notice)
 
     def to_dict(self) -> dict:
         return {
             "dependency": self.dep.to_dict(),
             "vulns": [v.to_dict() for v in self.vulns],
+            "notices": [v.to_dict() for v in self.notices],
             "source_repo": self.source_repo,
             "meta": self.meta.to_dict() if self.meta else None,
             "scorecard": self.scorecard,

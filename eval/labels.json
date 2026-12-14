@@ -1,0 +1,30 @@
+{
+  "description": "25 public repositories labelled by hand before any scan. 'vulnerable' = intentionally vulnerable training apps whose own README says they ship outdated, vulnerable dependencies; 'clean' = actively maintained libraries and tools that pin or range current releases; 'abandoned' = repositories archived by their owners on GitHub. Labels describe the repository, not Repo Radar output.",
+  "repos": [
+    {"repo": "snyk-labs/nodejs-goof",                       "label": "vulnerable", "why": "Snyk's deliberately vulnerable Node app (outdated npm packages)"},
+    {"repo": "OWASP/NodeGoat",                              "label": "vulnerable", "why": "OWASP training app, OWASP Top 10 incl. vulnerable components"},
+    {"repo": "appsecco/dvna",                               "label": "vulnerable", "why": "Damn Vulnerable NodeJS Application"},
+    {"repo": "cr0hn/vulnerable-node",                       "label": "vulnerable", "why": "intentionally vulnerable Node project"},
+    {"repo": "adeyosemanputra/pygoat",                      "label": "vulnerable", "why": "OWASP PyGoat, intentionally vulnerable Django app"},
+    {"repo": "anxolerd/dvpwa",                              "label": "vulnerable", "why": "Damn Vulnerable Python Web App"},
+    {"repo": "fportantier/vulpy",                           "label": "vulnerable", "why": "intentionally vulnerable Flask app"},
+    {"repo": "snyk-labs/java-goof",                         "label": "vulnerable", "why": "Snyk's deliberately vulnerable Java app (outdated Maven deps)"},
+    {"repo": "CSPF-Founder/JavaVulnerableLab",              "label": "vulnerable", "why": "intentionally vulnerable Java web app"},
+    {"repo": "dolevf/Damn-Vulnerable-GraphQL-Application",  "label": "vulnerable", "why": "intentionally vulnerable GraphQL app (Python)"},
+    {"repo": "spf13/cobra",                                 "label": "clean", "why": "actively maintained Go CLI library"},
+    {"repo": "junegunn/fzf",                                "label": "clean", "why": "actively maintained Go tool"},
+    {"repo": "gin-gonic/gin",                               "label": "clean", "why": "actively maintained Go web framework"},
+    {"repo": "charmbracelet/bubbletea",                     "label": "clean", "why": "actively maintained Go TUI framework"},
+    {"repo": "BurntSushi/ripgrep",                          "label": "clean", "why": "actively maintained Rust tool with Cargo.lock"},
+    {"repo": "sharkdp/fd",                                  "label": "clean", "why": "actively maintained Rust tool with Cargo.lock"},
+    {"repo": "sharkdp/bat",                                 "label": "clean", "why": "actively maintained Rust tool with Cargo.lock"},
+    {"repo": "chalk/chalk",                                 "label": "clean", "why": "actively maintained npm library"},
+    {"repo": "sindresorhus/ky",                             "label": "clean", "why": "actively maintained npm library"},
+    {"repo": "google/uuid",                                 "label": "clean", "why": "maintained Go library with a tiny dependency set"},
+    {"repo": "request/request",                             "label": "abandoned", "why": "archived on GitHub, deprecated on npm"},
+    {"repo": "palantir/tslint",                             "label": "abandoned", "why": "archived on GitHub, deprecated in favour of ESLint"},
+    {"repo": "angular/angular.js",                          "label": "abandoned", "why": "AngularJS, archived after end of support"},
+    {"repo": "facebookarchive/draft-js",                    "label": "abandoned", "why": "archived on GitHub"},
+    {"repo": "atom/atom",                                   "label": "abandoned", "why": "archived on GitHub after Atom was sunset"}
+  ]
+}

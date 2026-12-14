@@ -15,7 +15,12 @@ GITHUB_RE = re.compile(r"github\.com[/:]([\w.\-]+)/([\w.\-]+?)(?:\.git)?(?:[/#?]
 def github_slug(url: Optional[str]) -> Optional[str]:
     if not url or not isinstance(url, str):
         return None
-    m = GITHUB_RE.search(url.strip())
+    url = url.strip()
+    m = GITHUB_RE.search(url)
+    if m:
+        return f"{m.group(1)}/{m.group(2)}"
+    # npm shorthand: "owner/repo" or "github:owner/repo"
+    m = re.fullmatch(r"(?:github:)?([\w.\-]+)/([\w.\-]+?)(?:\.git)?", url)
     return f"{m.group(1)}/{m.group(2)}" if m else None
 
 

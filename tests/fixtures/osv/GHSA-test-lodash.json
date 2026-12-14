@@ -1,0 +1,4 @@
+{"id": "GHSA-test-lodash", "aliases": ["CVE-2019-10744"], "summary": "Prototype pollution in lodash",
+ "severity": [{"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:H"}],
+ "affected": [{"package": {"ecosystem": "npm", "name": "lodash"},
+   "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": "4.17.12"}]}]}]}

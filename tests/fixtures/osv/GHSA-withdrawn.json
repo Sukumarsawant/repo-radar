@@ -1,0 +1,2 @@
+{"id": "GHSA-withdrawn", "withdrawn": "2024-01-01T00:00:00Z", "summary": "withdrawn",
+ "affected": [{"package": {"ecosystem": "npm", "name": "left-pad"}, "versions": ["1.3.0"]}]}

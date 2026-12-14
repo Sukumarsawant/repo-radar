@@ -25,6 +25,7 @@ HOST_RATES = {
     "proxy.golang.org": 10.0,
     "crates.io": 1.0,  # crates.io asks crawlers for at most 1 request per second
     "repo1.maven.org": 5.0,
+    "raw.githubusercontent.com": 5.0,
     "api.anthropic.com": 2.0,
 }
 DEFAULT_RATE = 5.0
