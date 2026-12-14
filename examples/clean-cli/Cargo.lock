@@ -1,0 +1,17 @@
+version = 3
+
+[[package]]
+name = "clap"
+version = "4.5.20"
+
+[[package]]
+name = "serde"
+version = "1.0.214"
+
+[[package]]
+name = "serde_json"
+version = "1.0.132"
+
+[[package]]
+name = "anyhow"
+version = "1.0.93"
